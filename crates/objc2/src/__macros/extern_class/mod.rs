@@ -79,6 +79,11 @@ pub use self::checks::*;
 /// If not specified, this is inherited from the superclass. Set it to
 /// `unavailable` if the class marks `init` as `NS_UNAVAILABLE`.
 ///
+/// If `init` is only unavailable on some platforms, add a `cfg` predicate:
+/// `#[init = unavailable(any(target_os = "macos", target_os = "ios"))]` makes
+/// it unavailable where the predicate holds and available elsewhere, and
+/// `#[init = available(...)]` the other way around.
+///
 /// [`PartialInit::init`]: crate::rc::PartialInit::init
 ///
 ///
@@ -324,11 +329,11 @@ macro_rules! __extern_class_inner {
                 // Default to the super class' thread kind
                 (<<Self as $crate::ClassType>::Super as $crate::ClassType>::ThreadKind)
             };
-            type Init = $crate::__fallback_if_not_set! {
-                ($($crate::__init_kind!($($init)+))?)
+            $crate::__class_type_init! {
+                ($($($init)+)?)
                 // Default to the super class' value
                 (<<Self as $crate::ClassType>::Super as $crate::ClassType>::Init)
-            };
+            }
 
             const NAME: &'static $crate::__macros::CStr = $crate::__macros::class_c_name(
                 $crate::__macros::concat!($crate::__fallback_if_not_set! {

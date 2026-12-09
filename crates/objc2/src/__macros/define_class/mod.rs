@@ -758,14 +758,14 @@ macro_rules! __define_class_inner {
                     // Default to the super class' thread kind
                     (<<Self as $crate::ClassType>::Super as $crate::ClassType>::ThreadKind)
                 };
-                type Init = $crate::__fallback_if_not_set! {
-                    ($($crate::__init_kind!($($init)+))?)
+                $crate::__class_type_init! {
+                    ($($($init)+)?)
                     // Default to the super class' value if there are no ivars.
                     ($crate::__define_class_default_init! {
                         ($($ivars)*)
                         (<<Self as $crate::ClassType>::Super as $crate::ClassType>::Init)
                     })
-                };
+                }
 
                 const NAME: &'static $crate::__macros::CStr = $crate::__macros::class_c_name(
                     $crate::__macros::concat!($crate::__define_class_name!($class, $($name)*), "\0")

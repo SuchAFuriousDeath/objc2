@@ -109,6 +109,27 @@ pub(crate) fn parse_superclasses<'ty>(
 
 pub(crate) type GenericWithBound = (String, Option<PointeeTy>);
 
+/// Whether a class' `init` may be called, from its declaration of `init`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum InitAvailability {
+    Available,
+    Unavailable,
+    /// Unavailable where the `cfg` predicate holds, available elsewhere.
+    UnavailableWhere(String),
+}
+
+impl InitAvailability {
+    fn new(availability: &Availability) -> Self {
+        if !availability.is_available() {
+            Self::Unavailable
+        } else if let Some(predicate) = availability.unavailable_cfg() {
+            Self::UnavailableWhere(predicate)
+        } else {
+            Self::Available
+        }
+    }
+}
+
 pub(crate) fn parse_class_generics(
     entity: &Entity<'_>,
     context: &Context<'_>,
@@ -640,7 +661,7 @@ pub enum Stmt {
         main_thread_only: bool,
         /// Whether the class itself declares `-init` as available or
         /// unavailable (`None` if inherited from the superclass).
-        init_available: Option<bool>,
+        init_available: Option<InitAvailability>,
         skipped: bool,
         sendable: bool,
         documentation: Documentation,
@@ -965,7 +986,8 @@ impl Stmt {
                 let init_available = methods
                     .iter()
                     .find(|method| !method.is_class && method.selector == "init")
-                    .map(|method| method.availability.is_available());
+                    .map(|method| InitAvailability::new(&method.availability));
+
 
                 let mut protocols = Default::default();
                 parse_protocols(entity, &mut protocols, context);
@@ -2794,8 +2816,15 @@ impl Stmt {
                         writeln!(f, "    #[thread_kind = MainThreadOnly]")?;
                     }
                     match init_available {
-                        Some(true) => writeln!(f, "    #[init = available]")?,
-                        Some(false) => writeln!(f, "    #[init = unavailable]")?,
+                        Some(InitAvailability::Available) => {
+                            writeln!(f, "    #[init = available]")?
+                        }
+                        Some(InitAvailability::Unavailable) => {
+                            writeln!(f, "    #[init = unavailable]")?
+                        }
+                        Some(InitAvailability::UnavailableWhere(predicate)) => {
+                            writeln!(f, "    #[init = unavailable({predicate})]")?
+                        }
                         None => {}
                     }
                     if *objc_name != id.name {

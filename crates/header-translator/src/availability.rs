@@ -311,6 +311,48 @@ impl Availability {
         self.unavailable != Unavailable::ALL_UNAVAILABLE
     }
 
+    /// A `cfg` predicate for the platforms where this is unavailable, if it's
+    /// unavailable on some platforms, but not all of them.
+    ///
+    /// Mac Catalyst is included when iOS is, since it inherits iOS'
+    /// availability unless the header says otherwise.
+    pub(crate) fn unavailable_cfg(&self) -> Option<String> {
+        let unavailable = &self.unavailable;
+
+        if *unavailable == Unavailable::ALL_UNAVAILABLE || *unavailable == Unavailable::default() {
+            return None;
+        }
+
+        let mut cfgs = Vec::new();
+
+        if unavailable.macos {
+            cfgs.push(r#"target_os = "macos""#);
+        }
+
+        if unavailable.ios {
+            cfgs.push(r#"target_os = "ios""#);
+        } else if unavailable.maccatalyst {
+            cfgs.push(r#"target_abi = "macabi""#);
+        }
+
+        if unavailable.tvos {
+            cfgs.push(r#"target_os = "tvos""#);
+        }
+
+        if unavailable.watchos {
+            cfgs.push(r#"target_os = "watchos""#);
+        }
+
+        if unavailable.visionos {
+            cfgs.push(r#"target_os = "visionos""#);
+        }
+
+        match &*cfgs {
+            [cfg] => Some(cfg.to_string()),
+            cfgs => Some(format!("any({})", cfgs.join(", "))),
+        }
+    }
+
     pub fn is_deprecated(&self) -> bool {
         self.deprecated != Versions::default()
     }
@@ -444,5 +486,48 @@ pub fn is_available(major: u32, minor: u32, patch: u32) -> bool {
     {
         let _ = (major, minor, patch);
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn unavailable_on(unavailable: Unavailable) -> Availability {
+        Availability {
+            unavailable,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn unavailable_cfg() {
+        assert_eq!(
+            unavailable_on(Unavailable::default()).unavailable_cfg(),
+            None
+        );
+        assert_eq!(
+            unavailable_on(Unavailable::ALL_UNAVAILABLE).unavailable_cfg(),
+            None
+        );
+
+        let macos_ios = Unavailable {
+            macos: true,
+            ios: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            unavailable_on(macos_ios).unavailable_cfg().as_deref(),
+            Some(r#"any(target_os = "macos", target_os = "ios")"#),
+        );
+
+        let catalyst = Unavailable {
+            maccatalyst: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            unavailable_on(catalyst).unavailable_cfg().as_deref(),
+            Some(r#"target_abi = "macabi""#),
+        );
     }
 }
