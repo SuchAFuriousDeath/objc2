@@ -988,6 +988,19 @@ impl Stmt {
                     .find(|method| !method.is_class && method.selector == "init")
                     .map(|method| InitAvailability::new(&method.availability));
 
+                // An `init` marked unsafe in the translation config must not
+                // become callable through `PartialInit::init`, even if the
+                // class inherits it (e.g. `NSWindow`'s, which over-releases
+                // the window when it's closed).
+                let init_marked_unsafe = data
+                    .methods
+                    .get("init")
+                    .is_some_and(|method| method.unsafe_ == Some(true));
+                let init_available = if init_marked_unsafe {
+                    Some(InitAvailability::Unavailable)
+                } else {
+                    init_available
+                };
 
                 let mut protocols = Default::default();
                 parse_protocols(entity, &mut protocols, context);
