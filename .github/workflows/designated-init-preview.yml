@@ -7,7 +7,7 @@ on:
     - designated-init-ci
 
 permissions:
-  contents: read
+  contents: write # To publish the docs to the gh-pages branch
 
 env:
   CARGO_TERM_COLOR: always
@@ -48,8 +48,8 @@ jobs:
     - name: Run header translator on base commit (without feature)
       continue-on-error: true
       run: |
-        git fetch --depth=1 origin ceaa107dc0c289810f4a8d0ef0f9e7b6562cd6ea
-        git checkout --detach ceaa107dc0c289810f4a8d0ef0f9e7b6562cd6ea
+        git fetch --depth=1 origin 9600309cdce80060a75dc62c3ab62f0813731593
+        git checkout --detach 9600309cdce80060a75dc62c3ab62f0813731593
         git submodule update
         cargo run -pheader-translator --bin=header-translator --release all > out/translator-base.log 2>&1 || echo "base translator failed: $?"
         grep -cE "ERROR" out/translator-base.log || true
@@ -133,6 +133,43 @@ jobs:
           sed 's/\x1b\[[0-9;]*m//g' "out/probe-$t.log" | grep -E "^(error|warning)" -A15 | head -80
           echo "::endgroup::"
         done | tee out/probes-summary.txt
+
+    - name: Build docs
+      if: always()
+      continue-on-error: true
+      run: |
+        set -o pipefail
+        cargo doc --no-deps -p objc2 -p objc2-foundation -p objc2-app-kit \
+          --no-default-features \
+          --features objc2/std \
+          --features objc2-foundation/std,objc2-foundation/NSObject,objc2-foundation/NSException,objc2-foundation/NSString,objc2-foundation/NSArray,objc2-foundation/NSCoder,objc2-foundation/NSError \
+          --features objc2-app-kit/std,objc2-app-kit/NSResponder,objc2-app-kit/NSView,objc2-app-kit/NSControl,objc2-app-kit/NSButton,objc2-app-kit/NSWindow,objc2-app-kit/NSViewController,objc2-app-kit/NSCell \
+          2>&1 | tee out/doc.log
+        DOC=$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/doc
+        [ -d "$DOC" ] || DOC=$(dirname "$(find target -maxdepth 3 -type d -name doc | head -1)")/doc
+        echo "DOC_DIR=$DOC" >> "$GITHUB_ENV"
+        cat > "$DOC/index.html" <<HTML
+        <!doctype html><meta charset="utf-8"><title>designated-init-ci docs</title>
+        <h1>objc2 designated-init-ci</h1>
+        <p>Built from <a href="https://github.com/${{ github.repository }}/commit/${{ github.sha }}">${{ github.sha }}</a>
+        with a subset of the Foundation and AppKit features.</p>
+        <ul>
+        <li><a href="objc2/index.html">objc2</a> (<code>PartialInit::init</code>, <code>ClassType::Init</code>, <code>define_class!</code>, <code>extern_class!</code>)</li>
+        <li><a href="objc2_foundation/index.html">objc2_foundation</a></li>
+        <li><a href="objc2_app_kit/index.html">objc2_app_kit</a> (e.g. <code>NSViewInit</code>, <code>NSControlInit</code>)</li>
+        </ul>
+        HTML
+
+    - name: Publish docs to gh-pages
+      if: always()
+      continue-on-error: true
+      run: |
+        cd "$DOC_DIR"
+        touch .nojekyll
+        git init -q -b gh-pages
+        git add -A
+        git -c user.name=ci -c user.email=ci@example.com commit -q -m "Docs for ${{ github.sha }}"
+        git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
 
     - name: Upload
       if: always()
