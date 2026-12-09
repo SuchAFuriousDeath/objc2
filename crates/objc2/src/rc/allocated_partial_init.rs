@@ -337,7 +337,9 @@ impl<T: DefinedClass> PartialInit<T> {
     ///
     /// This is the same as calling `msg_send![super(this), init]`, but is
     /// only possible if the superclass' `init` may be called, see
-    /// [`ClassType::Init`].
+    /// [`ClassType::Init`]. That also requires the superclass' `init` to
+    /// return the object it was called on, which is part of the safety
+    /// requirements of `define_class!` and `extern_class!`.
     ///
     /// # Examples
     ///

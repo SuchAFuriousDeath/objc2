@@ -268,6 +268,9 @@ pub use self::thunk::*;
 ///   variables, or set with `#[init = available]`), calling it on your class
 ///   must be sound: it must initialize the instance variables, and must not
 ///   rely on a custom initializer having been called.
+/// - If `init` is available on your class, it must return the object it was
+///   called on (or `nil`), not a different object, since subclasses calling it
+///   through [`PartialInit::init`] get back a `Retained` to their own class.
 /// - If your type implements `Drop`, the implementation must abide by the
 ///   following rules:
 ///   - It must not call any overridden methods.

@@ -118,6 +118,8 @@ pub use self::checks::*;
 ///    used from the main thread.
 /// 3. `init` is set to `unavailable` if the class' `init` method may not be
 ///    called (and is not inherited as available from the superclass).
+/// 4. If `init` is available, calling it on an instance of a subclass returns
+///    that instance (or `nil`), not a different object.
 ///
 ///
 /// # Examples
