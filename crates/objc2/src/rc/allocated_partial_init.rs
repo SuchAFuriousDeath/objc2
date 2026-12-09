@@ -381,6 +381,34 @@ impl<T: DefinedClass> PartialInit<T> {
     ///     }
     /// }
     /// ```
+    ///
+    /// Neither can a superclass defined in Rust with instance variables,
+    /// unless it overrides `init` and sets `#[init = available]`, since
+    /// `NSObject`'s `init` would leave its instance variables uninitialized:
+    ///
+    /// ```compile_fail
+    /// use objc2::rc::Retained;
+    /// use objc2::runtime::NSObject;
+    /// use objc2::{define_class, AnyThread, Ivars};
+    ///
+    /// define_class!(
+    ///     #[unsafe(super(NSObject))]
+    ///     struct Parent {
+    ///         name: String,
+    ///     }
+    /// );
+    ///
+    /// define_class!(
+    ///     #[unsafe(super(Parent))]
+    ///     struct Child {}
+    /// );
+    ///
+    /// impl Child {
+    ///     fn new() -> Retained<Self> {
+    ///         Self::alloc().set_ivars(Ivars::<Self> {}).init()
+    ///     }
+    /// }
+    /// ```
     #[inline]
     #[track_caller]
     pub fn init(self) -> Retained<T>

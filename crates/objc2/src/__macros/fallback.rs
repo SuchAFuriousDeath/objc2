@@ -35,3 +35,23 @@ macro_rules! __init_kind {
         ))
     };
 }
+
+/// The default [`ClassType::Init`] of a class defined with `define_class!`.
+///
+/// A class without instance variables can inherit the superclass' value,
+/// since the superclass' `init` fully initializes it. A class with instance
+/// variables can't: a subclass calling `init` on it would reach the
+/// superclass' `init`, which leaves its instance variables uninitialized
+/// (unless the class overrides `init`, which `#[init = available]` is for).
+///
+/// [`ClassType::Init`]: crate::ClassType::Init
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __define_class_default_init {
+    (() ($($superclass_init:tt)*)) => {
+        $($superclass_init)*
+    };
+    (($($ivars:tt)+) ($($superclass_init:tt)*)) => {
+        $crate::InitUnavailable
+    };
+}

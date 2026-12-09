@@ -113,10 +113,18 @@ pub use self::thunk::*;
 ///
 /// ### `#[init = ...]` (optional)
 ///
-/// Same [as in `extern_class!`](crate::extern_class#init---optional).
+/// Same [as in `extern_class!`](crate::extern_class#init---optional), but
+/// the default depends on the instance variables: a class without instance
+/// variables inherits the superclass' value, while a class with instance
+/// variables defaults to `unavailable`, since the superclass' `init` would
+/// leave them uninitialized.
 ///
-/// Set this to `unavailable` if your class requires a different initializer
-/// to be used.
+/// Set this to `available` if your class overrides `init` to initialize its
+/// instance variables, so that subclasses may call it with
+/// [`PartialInit::init`]. Set it to `unavailable` if your class requires a
+/// different initializer to be used.
+///
+/// [`PartialInit::init`]: crate::rc::PartialInit::init
 ///
 ///
 /// ### `#[name = "..."]` (optional)
@@ -256,8 +264,10 @@ pub use self::thunk::*;
 /// When writing `#[unsafe(super(...))]`, you must ensure that:
 /// - Any invariants that the superclass [`ClassType::Super`] may have must be
 ///   upheld.
-/// - If `init` is inherited as available, calling it on your class must be
-///   sound (e.g. it must not rely on a custom initializer having been called).
+/// - If `init` is available on your class (inherited when it has no instance
+///   variables, or set with `#[init = available]`), calling it on your class
+///   must be sound: it must initialize the instance variables, and must not
+///   rely on a custom initializer having been called.
 /// - If your type implements `Drop`, the implementation must abide by the
 ///   following rules:
 ///   - It must not call any overridden methods.
@@ -747,8 +757,11 @@ macro_rules! __define_class_inner {
                 };
                 type Init = $crate::__fallback_if_not_set! {
                     ($($crate::__init_kind!($($init)+))?)
-                    // Default to the super class' value
-                    (<<Self as $crate::ClassType>::Super as $crate::ClassType>::Init)
+                    // Default to the super class' value if there are no ivars.
+                    ($crate::__define_class_default_init! {
+                        ($($ivars)*)
+                        (<<Self as $crate::ClassType>::Super as $crate::ClassType>::Init)
+                    })
                 };
 
                 const NAME: &'static $crate::__macros::CStr = $crate::__macros::class_c_name(
