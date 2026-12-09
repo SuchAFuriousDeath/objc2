@@ -224,7 +224,12 @@ impl Module {
                                 emission_location,
                             )
                         )?;
-                        writeln!(f, "pub use self::__{}::{};", clean_name(name), trait_id.name)?;
+                        writeln!(
+                            f,
+                            "pub use self::__{}::{};",
+                            clean_name(name),
+                            trait_id.name
+                        )?;
                     }
                 }
             }

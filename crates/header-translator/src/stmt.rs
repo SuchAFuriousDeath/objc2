@@ -130,6 +130,25 @@ impl InitAvailability {
     }
 }
 
+/// The designated initializers that a class' `...Init` trait provides on
+/// `PartialInit`.
+fn partial_init_initializers(methods: &[Method], designated: &[String]) -> Vec<Method> {
+    methods
+        .iter()
+        .filter(|method| designated.contains(&method.selector) && method.usable_on_partial_init())
+        .cloned()
+        .collect()
+}
+
+/// Whether a class gets an `...Init` trait for its designated initializers.
+fn has_partial_init_trait(
+    skipped: bool,
+    generics: &[GenericWithBound],
+    initializers: &[Method],
+) -> bool {
+    !skipped && generics.is_empty() && !initializers.is_empty()
+}
+
 pub(crate) fn parse_class_generics(
     entity: &Entity<'_>,
     context: &Context<'_>,
@@ -982,14 +1001,8 @@ impl Stmt {
                     context,
                 );
 
-                let designated_initializers: Vec<Method> = methods
-                    .iter()
-                    .filter(|method| {
-                        designated_initializers.contains(&method.selector)
-                            && method.usable_on_partial_init()
-                    })
-                    .cloned()
-                    .collect();
+                let designated_initializers =
+                    partial_init_initializers(&methods, &designated_initializers);
 
                 // Unavailable methods are still parsed (they're only skipped
                 // when emitted), so this also finds `init NS_UNAVAILABLE`.
@@ -1028,6 +1041,10 @@ impl Stmt {
                     .map(|(id, _, _)| id.clone())
                     .collect();
 
+                // The designated initializers that the `...Init` traits of the
+                // superclasses already provide, by Rust method name.
+                let mut superclass_initializers = HashSet::new();
+
                 // Used for duplicate checking (sometimes the subclass
                 // defines the same method that the superclass did).
                 let mut seen_methods: BTreeMap<_, _> = methods
@@ -1047,7 +1064,7 @@ impl Stmt {
                         // Explicitly keep going, even if the class itself is skipped
                         // if superclass_data.skipped
 
-                        let (mut methods, _) = parse_methods(
+                        let (mut methods, superclass_designated) = parse_methods(
                             entity,
                             |name| {
                                 let data = data.method(name);
@@ -1059,6 +1076,21 @@ impl Stmt {
                             false,
                             context,
                         );
+
+                        let initializers =
+                            partial_init_initializers(&methods, &superclass_designated);
+                        let superclass_generics =
+                            parse_class_generics(entity, context, superclass_data);
+
+                        if has_partial_init_trait(
+                            superclass_data.definition_skipped,
+                            &superclass_generics,
+                            &initializers,
+                        ) {
+                            superclass_initializers
+                                .extend(initializers.into_iter().map(|method| method.fn_name));
+                        }
+
                         methods.retain(|superclass_method| {
                             // Extra: Validate the signature of overwritten
                             // methods. These are unsound.
@@ -1124,6 +1156,14 @@ impl Stmt {
                             })
                         }
                     })
+                    .collect();
+
+                // Emitting these again would make calls ambiguous when both
+                // traits are imported, e.g. `initWithFrame:` on `NSView` and
+                // `NSControl`. They send the same message either way.
+                let designated_initializers: Vec<Method> = designated_initializers
+                    .into_iter()
+                    .filter(|method| !superclass_initializers.contains(&method.fn_name))
                     .collect();
 
                 let methods = Self::ExternMethods {
@@ -2478,11 +2518,11 @@ impl Stmt {
         match self {
             Self::ClassDecl {
                 id,
-                skipped: false,
+                skipped,
                 generics,
                 designated_initializers,
                 ..
-            } if !designated_initializers.is_empty() && generics.is_empty() => {
+            } if has_partial_init_trait(*skipped, generics, designated_initializers) => {
                 Some(id.clone().map_name(|name| format!("{name}Init")))
             }
             _ => None,
