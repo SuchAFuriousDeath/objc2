@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Goals"><title>objc2::topics::goals - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="objc2" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (c54751567 2026-08-22)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module goals</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../objc2/index.html">objc2</a><span class="version">0.6.5</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module goals</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#goals" title="Goals">Goals</a><ul><li><a href="#1-complete-soundness" title="1. Complete Soundness">1. Complete Soundness</a></li><li><a href="#2-idiomatic-rust" title="2. Idiomatic Rust">2. Idiomatic Rust</a></li></ul></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In objc2::<wbr>topics</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">objc2</a>::<wbr><a href="../index.html">topics</a></div><h1>Module <span>goals</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/objc2/topics/mod.rs.html#44">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><h2 id="goals"><a class="doc-anchor" href="#goals">§</a>Goals</h2>
+<p>There are many conflicting priorities in an open-source project like this
+(performance, ergonomics, understandability, portability, …), but the
+following two can be seen as the guiding principles for everything else in
+this project.</p>
+<h3 id="1-complete-soundness"><a class="doc-anchor" href="#1-complete-soundness">§</a>1. Complete Soundness</h3>
+<p>The non-negotiable goal of these crates is to be completely “sound”, meaning
+it <strong>must not be possible for safe Rust to cause undefined behaviour</strong>!</p>
+<p>As of January 2023, I (<code>@madsmtm</code>) have yet to find a single Rust crate or
+project calling Objective-C soundly. Issues I have found include:</p>
+<ul>
+<li>Wrong method calling ABI.</li>
+<li>Wrong memory management (in the best cases they just leak a lot).</li>
+<li>Incorrect usage of <code>&amp;mut</code>.</li>
+<li>Incorrect main-thread safety.</li>
+</ul>
+<p>I don’t state this to throw shade at these projects, it is very much
+understandable! Objective-C and Rust have vastly different semantics, so
+tackling these issues require vigilance and a focus that e.g. a system
+clipboard crate just doesn’t have!</p>
+<p>Rather, I state it to provide reassurance: Rust’s fearless concurrency can be
+won back! This project’s <a href="../layered_safety/index.html" title="mod objc2::topics::layered_safety">approach to the issue</a> <em>works</em>,
+and leaks, segfaults, race conditions and so on <em>can</em> be completely
+eliminated!</p>
+<p>Needless to say, nothing is perfect, so if you think you’ve found a soundness
+hole, please don’t hesitate to report it on the <a href="https://github.com/madsmtm/objc2/issues/new">issue tracker</a>. Known
+soundness holes (however theoretical) are tracked in the <a href="https://github.com/madsmtm/objc2/labels/I-unsound"><code>I-unsound</code></a> label.</p>
+<h3 id="2-idiomatic-rust"><a class="doc-anchor" href="#2-idiomatic-rust">§</a>2. Idiomatic Rust</h3>
+<p>Soundness would be easy to achieve if we just marked every API as <code>unsafe</code>,
+and called it a day (the precursor to this, <code>objc</code>, is basically sound).
+However, that just pushes the burden onto you, the user, and then we’re not
+much better off!</p>
+<p>As such, we’ll try to be as safe and idiomatic as possible; using references
+instead of pointers to represent objects and their (interior) mutability, <code>Option</code>
+instead of <code>null</code>, doing memory management automatically instead of manually,
+and so on (see again <a href="../layered_safety/index.html" title="mod objc2::topics::layered_safety">these notes on “Layered Safety”</a>). These
+abstractions should ideally be zero-cost, but this is of course a balancing
+act against being ergonomic.</p>
+<p>Some APIs in <code>objc2</code> and <code>block2</code> will still have to remain <code>unsafe</code>, so these
+contain thorough <code># Safety</code> sections, to let you know exactly which safety
+guarantees you need to uphold.
+The framework crates are a bit difficult in this regard, since they are mostly
+autogenerated, which means that almost nothing can be safe by default!
+However, we can still try to mitigate this problem by marking manually audited
+functionality as safe.</p>
+</div></details></section></div></main></body></html>

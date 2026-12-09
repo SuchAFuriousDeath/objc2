@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Creates an immutable `NSDictionary` containing the arguments."><title>ns_dictionary in objc2_foundation - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="objc2_foundation" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (c54751567 2026-08-22)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc macro"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">ns_dictionary</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../objc2_foundation/index.html">objc2_<wbr>foundation</a><span class="version">0.3.2</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">ns_<wbr>dictionary</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#examples" title="Examples">Examples</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate objc2_<wbr>foundation</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">objc2_foundation</a></div><h1>Macro <span class="macro">ns_<wbr>dictionary</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/objc2_foundation/__ns_macros/ns_dictionary.rs.html#76-93">Source</a> </span></div><pre class="rust item-decl"><code>macro_rules! ns_dictionary {
+    {
+        $($key:expr =&gt; $value:expr),+ $(,)?
+    } =&gt; { ... };
+    {
+        // Empty dictionary.
+        $(,)?
+    } =&gt; { ... };
+}</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Creates an immutable <a href="struct.NSDictionary.html" title="struct objc2_foundation::NSDictionary"><code>NSDictionary</code></a> containing the arguments.</p>
+<p>Keys and values are separated by a <code>=&gt;</code>, and entries are separated by
+commas (with a trailing comma being allowed).</p>
+<p>This macro translates into a call to <a href="struct.NSDictionary.html#method.from_slices" title="associated function objc2_foundation::NSDictionary::from_slices"><code>from_slices</code></a>, which means that the
+keys and values must be behind <code>&amp;</code>, and that you might have to specify the
+resulting dictionary type explicitly if the compiler infers the wrong one.</p>
+<p>Unlike <a href="macro.ns_string.html" title="macro objc2_foundation::ns_string"><code>ns_string!</code></a>, this macro creates a new dictionary every time it’s
+called (but on the other hand works with arbitrary runtime expressions).</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<p>Creating a dictionary containing strings.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>objc2_foundation::{ns_dictionary, ns_string};
+
+<span class="kw">let </span>error_domains = <span class="macro">ns_dictionary!</span> {
+    <span class="macro">ns_string!</span>(<span class="string">"cocoa"</span>) =&gt; <span class="kw">unsafe </span>{ objc2_foundation::NSCocoaErrorDomain },
+    <span class="macro">ns_string!</span>(<span class="string">"posix"</span>) =&gt; <span class="kw">unsafe </span>{ objc2_foundation::NSPOSIXErrorDomain },
+    <span class="macro">ns_string!</span>(<span class="string">"osstatus"</span>) =&gt; <span class="kw">unsafe </span>{ objc2_foundation::NSOSStatusErrorDomain },
+    <span class="macro">ns_string!</span>(<span class="string">"mach"</span>) =&gt; <span class="kw">unsafe </span>{ objc2_foundation::NSMachErrorDomain },
+};
+
+<span class="kw">let </span>error_domains_rev = <span class="macro">ns_dictionary!</span> {
+    <span class="kw">unsafe </span>{ objc2_foundation::NSCocoaErrorDomain } =&gt; <span class="macro">ns_string!</span>(<span class="string">"cocoa"</span>),
+    <span class="kw">unsafe </span>{ objc2_foundation::NSPOSIXErrorDomain } =&gt; <span class="macro">ns_string!</span>(<span class="string">"posix"</span>),
+    <span class="kw">unsafe </span>{ objc2_foundation::NSOSStatusErrorDomain } =&gt; <span class="macro">ns_string!</span>(<span class="string">"osstatus"</span>),
+    <span class="kw">unsafe </span>{ objc2_foundation::NSMachErrorDomain } =&gt; <span class="macro">ns_string!</span>(<span class="string">"mach"</span>),
+};</code></pre></div>
+<p>Using various different value types by converting them all to <code>AnyObject</code>:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>objc2::rc::Retained;
+<span class="kw">use </span>objc2::runtime::AnyObject;
+<span class="kw">use </span>objc2_foundation::{
+    ns_dictionary, ns_string, NSArray, NSDictionary, NSString, NSNumber,
+};
+
+<span class="kw">let </span>plist: Retained&lt;NSDictionary&lt;NSString, AnyObject&gt;&gt; = <span class="macro">ns_dictionary!</span> {
+    <span class="comment">// Explicitly dereference to AnyObject.
+    </span><span class="macro">ns_string!</span>(<span class="string">"a string"</span>) =&gt; <span class="kw-2">&amp;**</span><span class="macro">ns_string!</span>(<span class="string">"foo"</span>),
+
+    <span class="comment">// Implicitly dereference to AnyObject.
+    </span><span class="macro">ns_string!</span>(<span class="string">"another string"</span>) =&gt; <span class="macro">ns_string!</span>(<span class="string">"bar"</span>),
+
+    <span class="comment">// Also implicitly dereference to AnyObject, still requires `&amp;` though.
+    </span><span class="macro">ns_string!</span>(<span class="string">"a bool"</span>) =&gt; <span class="kw-2">&amp;</span>NSNumber::new_bool(<span class="bool-val">true</span>),
+    <span class="macro">ns_string!</span>(<span class="string">"an integer"</span>) =&gt; <span class="kw-2">&amp;</span>NSNumber::new_i32(<span class="number">42</span>),
+
+    <span class="comment">// Nested dictionaries and arrays are possible.
+    </span><span class="macro">ns_string!</span>(<span class="string">"an array"</span>) =&gt; <span class="kw-2">&amp;</span>NSArray::from_slice(<span class="kw-2">&amp;</span>[
+        <span class="macro">ns_string!</span>(<span class="string">"elem1"</span>),
+        <span class="macro">ns_string!</span>(<span class="string">"elem2"</span>),
+    ]),
+    <span class="macro">ns_string!</span>(<span class="string">"a dict"</span>) =&gt; <span class="kw-2">&amp;</span><span class="macro">ns_dictionary!</span> {
+        <span class="macro">ns_string!</span>(<span class="string">"key"</span>) =&gt; <span class="macro">ns_string!</span>(<span class="string">"value"</span>),
+    },
+};</code></pre></div></div></details></section></div></main></body></html>

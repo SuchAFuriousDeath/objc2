@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="A helper type alias for getting the type for the instance variables in a class defined in Rust."><title>Ivars in objc2 - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="objc2" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0-nightly (c54751567 2026-08-22)" data-channel="nightly" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc type"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Ivars</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../objc2/index.html">objc2</a><span class="version">0.6.5</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Ivars</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#examples" title="Examples">Examples</a></li><li><a href="#minutiae" title="Minutiae">Minutiae</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate objc2</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">objc2</a></div><h1>Type Alias <span class="type">Ivars</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/objc2/top_level_traits.rs.html#424">Source</a> </span></div><pre class="rust item-decl"><code>pub type Ivars&lt;T&gt; = &lt;T as <a class="trait" href="trait.DefinedClass.html" title="trait objc2::DefinedClass">DefinedClass</a>&gt;::<a class="associatedtype" href="trait.DefinedClass.html#associatedtype.Ivars" title="type objc2::DefinedClass::Ivars">Ivars</a>;</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>A helper type alias for getting the type for the instance variables in a
+class defined in Rust.</p>
+<p>This is useful when calling <a href="rc/struct.Allocated.html#method.set_ivars" title="method objc2::rc::Allocated::set_ivars"><code>set_ivars</code></a> on a newly allocated instance.</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<p>Initialize a custom class.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>objc2::runtime::NSObject;
+<span class="kw">use </span>objc2::rc::{Allocated, Retained};
+<span class="kw">use </span>objc2::{define_class, msg_send, AnyThread, Ivars};
+
+<span class="macro">define_class!</span>(
+    <span class="attr">#[<span class="kw">unsafe</span>(<span class="kw">super</span>(NSObject))]
+    #[derive(Debug)]
+    </span><span class="kw">struct </span>MyClass {
+        x: i32,
+    }
+);
+
+<span class="kw">impl </span>MyClass {
+    <span class="kw">fn </span>new(x: i32) -&gt; Retained&lt;<span class="self">Self</span>&gt; {
+        <span class="comment">// Initialize the class' ivars.
+        </span><span class="self">Self</span>::alloc().set_ivars(Ivars::&lt;<span class="self">Self</span>&gt; { x }).init()
+    }
+}
+
+<span class="kw">let </span>obj = MyClass::new(<span class="number">42</span>);
+<span class="macro">assert_eq!</span>(<span class="kw-2">*</span>obj.x(), <span class="number">42</span>);</code></pre></div>
+<p>Override the <code>init</code> method in a custom class (to allow it to be called by
+Objective-C instead).</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>objc2::runtime::NSObject;
+<span class="kw">use </span>objc2::rc::{Allocated, Retained};
+<span class="kw">use </span>objc2::{define_class, msg_send, ClassType, Ivars};
+
+<span class="macro">define_class!</span>(
+    <span class="attr">#[<span class="kw">unsafe</span>(<span class="kw">super</span>(NSObject))]
+    #[derive(Debug)]
+    </span><span class="kw">struct </span>MyClass {
+        x: i32,
+    }
+
+    <span class="kw">impl </span>MyClass {
+        <span class="attr">#[<span class="kw">unsafe</span>(method(init))]
+        </span><span class="kw">fn </span>init(this: Allocated&lt;<span class="self">Self</span>&gt;) -&gt; Retained&lt;<span class="self">Self</span>&gt; {
+            this.set_ivars(Ivars::&lt;<span class="self">Self</span>&gt; {
+                <span class="comment">// Initialize to some default value.
+                </span>x: <span class="number">42</span>,
+            }).init()
+        }
+    }
+);
+
+<span class="comment">// Simulate initialization from Objective-C
+</span><span class="kw">let </span>obj: Retained&lt;MyClass&gt; = <span class="kw">unsafe </span>{ <span class="macro">msg_send!</span>[MyClass::class(), new] };
+<span class="macro">assert_eq!</span>(<span class="kw-2">*</span>obj.x(), <span class="number">42</span>);</code></pre></div><h2 id="minutiae"><a class="doc-anchor" href="#minutiae">§</a>Minutiae</h2>
+<p>When constructing ivars using a <a href="https://doc.rust-lang.org/reference/expressions/struct-expr.html">struct expression</a>, it is actually
+required to use this type alias; e.g. you cannot inline the alias:</p>
+
+<div class="example-wrap compile_fail"><a href="#" class="tooltip" title="This example deliberately fails to compile">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="comment">// Works.
+</span><span class="kw">let </span>ivars = Ivars::&lt;MyClass&gt; {
+    x: <span class="number">42</span>,
+};
+
+<span class="comment">// Doesn't work, errors with:
+// error[E0658]: usage of qualified paths in this context is experimental
+</span><span class="kw">let </span>ivars = &lt;MyClass <span class="kw">as </span>DefinedClass&gt;::Ivars {
+    x: <span class="number">42</span>,
+};</code></pre></div></div></details></section></div></main></body></html>
