@@ -48,8 +48,8 @@ jobs:
     - name: Run header translator on base commit (without feature)
       continue-on-error: true
       run: |
-        git fetch --depth=1 origin 9600309cdce80060a75dc62c3ab62f0813731593
-        git checkout --detach 9600309cdce80060a75dc62c3ab62f0813731593
+        git fetch --depth=1 origin 0b5e441e1d004df896926a97810ed9700a9ab6ab
+        git checkout --detach 0b5e441e1d004df896926a97810ed9700a9ab6ab
         git submodule update
         cargo run -pheader-translator --bin=header-translator --release all > out/translator-base.log 2>&1 || echo "base translator failed: $?"
         grep -cE "ERROR" out/translator-base.log || true
